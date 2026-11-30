@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protiargument bez faulu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Fira+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: jeden sloupec do 560 px; hlavička jako tabule skóre, žlutá = faul, zelená = čistý zákrok, tlačítko Další přilepené dole */
+  --bg:#EDF2EE;
+  --surface:#FFFFFF;
+  --ink:#10261C;
+  --muted:#4A5F54;
+  --line:#CBD8CF;
+  --pitch:#1E6B45;
+  --pitch-soft:#DDEFE4;
+  --on-pitch:#FFFFFF;
+  --card:#F2C230;
+  --card-soft:#FBEFC4;
+  --font-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1611; --surface:#13231B; --ink:#E6EFE9; --muted:#9FB5A8; --line:#2A4233;
+    --pitch:#5DBB8B; --pitch-soft:#173A29; --on-pitch:#07140D; --card:#F2C230; --card-soft:#3A3116;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1611; --surface:#13231B; --ink:#E6EFE9; --muted:#9FB5A8; --line:#2A4233;
+  --pitch:#5DBB8B; --pitch-soft:#173A29; --on-pitch:#07140D; --card:#F2C230; --card-soft:#3A3116;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%}
+a{color:var(--pitch)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1,h2{font-family:var(--font-display);text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pitch);outline-offset:3px}
+
+/* žlutá karta */
+.ycard{display:inline-block;width:13px;height:18px;border-radius:2px;background:var(--card);box-shadow:0 1px 0 rgba(0,0,0,.28);transform:rotate(-8deg);flex:none}
+.bigcard{float:right;width:30px;height:42px;border-radius:4px;background:var(--card);box-shadow:0 2px 0 rgba(0,0,0,.25);transform:rotate(8deg);margin:2px 4px 6px 12px;animation:showcard .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes showcard{from{opacity:0;transform:translateY(14px) rotate(-25deg) scale(.5)}to{opacity:1;transform:rotate(8deg)}}
+
+/* tlačítka */
+.primary,.secondary{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:14px;cursor:pointer;
+  font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.primary{background:var(--pitch);color:var(--on-pitch);border:0}
+.secondary{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.stack{display:grid;gap:10px}
+
+/* úvod */
+.eyebrow{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--pitch);margin:14px 0 4px}
+.start h1{font-size:clamp(30px,9.5vw,46px);line-height:.98;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:break-word}
+.lead{margin:12px 0 0;max-width:62ch}
+.pitch{position:relative;border:2px solid var(--line);border-radius:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px 6px;margin:20px 0 6px;overflow:hidden}
+.pitch::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:2px solid var(--line)}
+.pitch::after{content:"";position:absolute;width:92px;height:92px;border:2px solid var(--line);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+.stat{position:relative;z-index:1;text-align:center;display:grid;justify-items:center;gap:4px}
+.stat b{font-family:var(--font-display);font-size:46px;line-height:1;font-variant-numeric:tabular-nums;background:var(--bg);padding:0 6px}
+.stat span{font-size:14px;color:var(--muted);background:var(--bg);padding:0 4px;line-height:1.25}
+.rules{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.rules li{display:flex;gap:12px;align-items:center}
+.rules .tick{width:18px;text-align:center;color:var(--pitch);font-weight:600;flex:none}
+.rules .ycard{margin:0 2px}
+.modes{border:0;padding:0;margin:24px 0 18px;display:grid;gap:10px;min-width:0}
+.modes legend{font-family:var(--font-display);font-size:22px;font-weight:600;margin-bottom:10px;padding:0}
+.mode{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--surface);cursor:pointer}
+.mode input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--pitch);flex:none}
+.mode:has(input:checked){border-color:var(--pitch);background:var(--pitch-soft)}
+.mode b{font-weight:600}
+.mode small{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.note{font-size:14px;color:var(--muted);margin:16px 0 0}
+
+/* tabule */
+.board{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-display);font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:16px;color:var(--muted)}
+.board b{font-size:28px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+.home{background:none;border:0;color:var(--muted);font-family:var(--font-display);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:16px;padding:8px 8px 8px 0;min-height:44px;cursor:pointer}
+.segments{list-style:none;padding:0;margin:4px 0 14px;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.segments li{height:7px;border-radius:4px;background:var(--line)}
+.segments li.cur{background:var(--ink)}
+.segments li.ok{background:var(--pitch)}
+.segments li.bad{background:var(--card)}
+
+/* výrok */
+.claim{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.foul{justify-self:start;display:inline-flex;align-items:center;gap:9px;font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase;background:var(--card-soft);padding:4px 12px 4px 10px;border-radius:8px}
+.foul.hidden{background:transparent;border:2px dashed var(--line);color:var(--muted)}
+.def{margin:0;font-size:15px;color:var(--muted)}
+.who{margin:0;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.quote{margin:0;font-size:20px;line-height:1.42;font-weight:500;border-left:5px solid var(--card);padding:2px 0 2px 14px}
+.cap{margin:-4px 0 0;font-size:13px;font-style:italic;color:var(--muted);padding-left:19px}
+.task{font-weight:600;font-size:23px;line-height:1.15;margin:20px 0 12px}
+
+/* možnosti */
+.options{display:grid;gap:12px}
+.opt{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;text-align:left;width:100%;
+  background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px;min-height:64px;font-size:17px;line-height:1.45}
+button.opt{cursor:pointer;transition:border-color .15s ease, transform .1s ease}
+button.opt:hover{border-color:var(--pitch)}
+button.opt:active{transform:scale(.985)}
+.key{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);
+  font-family:var(--font-display);font-weight:700;font-size:20px;line-height:1}
+.opt.is-ok{border-color:var(--pitch);background:var(--pitch-soft)}
+.opt.is-ok .key{background:var(--pitch);border-color:var(--pitch);color:var(--on-pitch)}
+.opt.is-bad.is-mine{border-color:var(--card);border-width:3px;padding:13px}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px}
+.tag{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-weight:700;font-size:16px;letter-spacing:.04em;text-transform:uppercase}
+.tag.good{color:var(--pitch)}
+.mine{font-size:13px;border:1px solid currentColor;border-radius:99px;padding:0 9px;color:var(--muted)}
+.why{display:block;margin-top:6px;color:var(--muted);font-size:15.5px;line-height:1.45}
+
+/* verdikt */
+.verdict{border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:16px;scroll-margin-top:12px;overflow:hidden}
+.verdict:empty{display:none}
+.verdict.good{background:var(--pitch-soft);border-left:6px solid var(--pitch)}
+.verdict.bad{background:var(--card-soft);border-left:6px solid var(--card)}
+.verdict strong{display:block;font-family:var(--font-display);font-size:22px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1;margin-bottom:2px}
+.verdict:focus{outline:none}
+.source{font-size:14px;color:var(--muted);margin:14px 0 0}
+.actionbar{position:sticky;bottom:0;margin-top:auto;padding:14px 0 4px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
+.hint{margin:0;text-align:center;font-size:14px;color:var(--muted);padding:6px 0}
+
+/* konec */
+.final{display:flex;align-items:baseline;gap:10px;font-family:var(--font-display);font-weight:700;margin:6px 0 0}
+.final .big{font-size:104px;line-height:.9;font-variant-numeric:tabular-nums}
+.final .of{font-size:40px;color:var(--muted)}
+.rating{font-size:19px;font-weight:500;margin:10px 0 4px}
+.cards{display:flex;align-items:center;gap:10px;color:var(--muted);margin:0}
+.end h2{font-size:24px;margin:26px 0 10px}
+.review{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.rv{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rv.bad{border-left:5px solid var(--card)}
+.rv.ok{border-left:5px solid var(--pitch)}
+.rv-head{display:flex;gap:12px;align-items:flex-start}
+.rv-head .mark{color:var(--pitch);font-weight:600;width:14px;text-align:center;flex:none}
+.rv-head .ycard{margin-top:3px}
+.rv-sub{display:block;font-size:14px;color:var(--muted)}
+.rv-fix{margin:8px 0 0 26px;font-size:15px}
+.rv-fix span{font-weight:600;color:var(--pitch)}
+
+
+/* podpis a odeslání */
+.sign{display:grid;gap:12px;margin:26px 0 0}
+.sign h2{font-size:22px;font-weight:600}
+.sign .modes{margin:10px 0 0}
+.sign .stack{margin-top:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-weight:600;font-size:15px}
+.field input{font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);min-height:52px;width:100%}
+.field input:focus-visible{outline:3px solid var(--pitch);outline-offset:2px;border-color:var(--pitch)}
+.field input[aria-invalid="true"]{border-color:var(--card);border-width:3px}
+.err{margin:0;background:var(--card-soft);border-left:5px solid var(--card);padding:8px 12px;border-radius:8px;font-size:15px}
+.err:empty{display:none}
+.note.warn{background:var(--card-soft);padding:8px 12px;border-radius:8px;color:var(--ink)}
+.player{margin:4px 0 0;font-weight:600}
+.send{border-radius:12px;padding:12px 14px;margin:16px 0 0;display:grid;gap:6px}
+.send:empty{display:none}
+.send strong{font-family:var(--font-display);font-size:20px;letter-spacing:.03em;text-transform:uppercase;line-height:1.15}
+.send.ok{background:var(--pitch-soft);border-left:6px solid var(--pitch)}
+.send.sending,.send.off{background:var(--surface);border:1px solid var(--line)}
+.send.error{background:var(--card-soft);border-left:6px solid var(--card)}
+.send .primary,.send .secondary{margin-top:6px}
+.secondary:disabled{opacity:.6;cursor:default}
+@media (max-width:360px){ .row2{grid-template-columns:minmax(0,1fr)} }
+
+@media (min-width:600px){
+  .start h1{font-size:56px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <noscript><p>Aplikace potřebuje zapnutý JavaScript.</p></noscript>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ====================== NASTAVENÍ ======================
+   Sem vložte adresu webové aplikace z Apps Scriptu
+   (Nasadit → Nové nasazení → Webová aplikace). Končí na /exec.
+   Bez adresy aplikace funguje, jen výsledky neukládá. */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxcQuBkqEUMIHOzNxVH6ffh2AxZIGT_UEcIMV7QBbrvJnlaes7kmEFVxtjF5pE1qOdvDw/exec";
+/* ======================================================= */
+
+/* Základní verze: špatné odpovědi faulují zřetelně */
+const DATA1 = [
+{
+  id:"osoba", faul:"Útok na osobu", def:"Místo argumentu se napadá člověk, který ho vyslovil.",
+  kratce:"Putin o Gretě Thunbergové",
+  kdo:"Vladimir Putin, ruský prezident · říjen 2019 · reakce na projev Grety Thunbergové v OSN",
+  vyrok:"Greta je milá, ale špatně informovaná dívka. Někdo ji zmanipuloval k nereálným požadavkům a rodiče zneužívají její zápal.",
+  cap:"Volné shrnutí výroku",
+  zdroj:{t:"Reuters/Yahoo, 2. 10. 2019", u:"https://news.yahoo.com/russias-putin-criticises-greta-thunbergs-125939087.html"},
+  moznosti:[
+    {ok:true, t:"Věk ani rodiče řečnice nerozhodují, jestli má pravdu. Jsou-li její požadavky nereálné, ukaž, která čísla nebo kroky nesedí.",
+     proc:"Vrací debatu k obsahu: odděluje osobu od tvrzení a žádá věcné důvody."},
+    {faul:"Útok na osobu", t:"Kdo léta vládne zemi, která bohatne z prodeje ropy a plynu, nemá žádné právo poučovat ostatní o klimatu a o tom, co je reálné.",
+     proc:"Napadá Putina místo jeho argumentu. Je to stejný faul, jen obráceně: zájmy mluvčího nerozhodují o tom, zda je výrok pravdivý."},
+    {faul:"Apel na dav", t:"Gretu podpořily na klimatických stávkách miliony lidí po celém světě. Když s ní souhlasí tolik lidí, pravdu má zjevně ona.",
+     proc:"Počet podporovatelů nic nedokazuje. O pravdivosti tvrzení se nehlasuje."}
+  ]
+},
+{
+  id:"dichotomie", faul:"Falešná dichotomie", def:"Situace se zúží na dvě možnosti, i když jich existuje víc.",
+  kratce:"George W. Bush po útocích 11. září",
+  kdo:"George W. Bush, prezident USA · 20. září 2001 · projev v Kongresu po útocích 11. září",
+  vyrok:"„Každý národ v každém regionu se teď musí rozhodnout. Buď jste s námi, nebo s teroristy.“",
+  cap:"Citace v překladu",
+  zdroj:{t:"VOA, 21. 9. 2001", u:"https://www.voanews.com/a/a-13-a-2001-09-21-14-bush-66411197/549664.html"},
+  moznosti:[
+    {ok:true, t:"Možností je víc. Stát může terorismus odsoudit a pomáhat s vyšetřováním, a přitom nesouhlasit s konkrétní vojenskou akcí.",
+     proc:"Ukazuje třetí možnost, kterou výrok zamlčel, a tím dvojici „buď, anebo“ věcně rozbíjí."},
+    {faul:"Šikmá plocha", t:"Když se k USA přidáme teď, budeme muset jít do každé jejich další války a nakonec skončíme v konfliktu, který se nás vůbec netýká.",
+     proc:"Bez jakéhokoli dokladu spojuje jeden krok s řetězem stále horších důsledků."},
+    {faul:"Útok na osobu", t:"Takové věty říkají jen váleční štváči, kteří chtějí ospravedlnit vlastní plány. Nemá smysl je vůbec poslouchat.",
+     proc:"Nálepka „válečný štváč“ míří na mluvčího, ne na logiku výroku."}
+  ]
+},
+{
+  id:"autorita", faul:"Argument z autority", def:"Tvrzení má platit jen proto, že ho řekl uznávaný člověk.",
+  kratce:"Nobelista Montagnier a varianty covidu",
+  kdo:"Příspěvky na sociálních sítích · květen 2021 · s odvoláním na nobelistu Luca Montagniera",
+  vyrok:"Nositel Nobelovy ceny za objev HIV říká, že nové varianty covidu vytváří očkování. Kdo by to měl vědět líp než on?",
+  cap:"Shrnutí typického příspěvku",
+  zdroj:{t:"PolitiFact, 28. 5. 2021", u:"https://www.politifact.com/factchecks/2021/may/28/facebook-posts/covid-19-vaccines-do-not-cause-virus-variants"},
+  moznosti:[
+    {ok:true, t:"Rozhoduje doklad, ne titul. Varianta B.1.1.7 se objevila už v září 2020, tedy dřív, než se začalo hromadně očkovat.",
+     proc:"Nestaví proti autoritě jinou autoritu, ale fakt, který tvrzení vyvrací. Šlo navíc o tvrzení mimo Montagnierův obor."},
+    {faul:"Útok na osobu", t:"Montagnierovi je skoro devadesát let. Ve stáří lidé často mluví nesmysly, takže jeho názor můžeme rovnou hodit do koše.",
+     proc:"Věk mluvčího neříká nic o tom, jestli má pravdu."},
+    {faul:"Argument z autority", t:"Světová zdravotnická organizace tvrdí opak. Je to nejvyšší zdravotnická autorita na světě a ta se v takových věcech nikdy nemýlí.",
+     proc:"Jen vymění jednu autoritu za druhou. A že se „nikdy nemýlí“, neplatí o nikom."}
+  ]
+},
+{
+  id:"generalizace", faul:"Klamná generalizace", def:"Z několika případů se dělá závěr o všech.",
+  kratce:"Andrej Babiš o tradičních stranách",
+  kdo:"Andrej Babiš, předseda ANO · březen 2017 · projev na sněmu hnutí",
+  vyrok:"„Vládly tu tradiční politické strany, které si 25 let dělaly z veřejných peněz koryto.“",
+  cap:"Citace",
+  zdroj:{t:"EuroZprávy, 24. 3. 2017", u:"https://eurozpravy.cz/domaci/politika/185433-kdybych-nerozumel-lidem-nikdy-bych-nevybudoval-uspesnou-firmu-aneb-sedm-recnickych-triku-andreje-babise"},
+  moznosti:[
+    {ok:true, t:"Případy zneužití peněz existovaly, ale z nich neplyne, že to platí o všech stranách po celých 25 let. To by bylo potřeba doložit.",
+     proc:"Uznává, co je doložené, a ukazuje, kde závěr přesahuje důkazy."},
+    {faul:"Útok na osobu", t:"A vaše hnutí je snad lepší? I u vás se najdou lidé, kterým se dá leccos vyčítat, takže o korytech raději mlčte.",
+     proc:"Faul „ty taky“ (tu quoque). I kdyby výtka platila, tvrzení o tradičních stranách tím vyvrácené není."},
+    {faul:"Klamná generalizace", t:"Tradiční strany po roce 1989 vybudovaly svobodnou demokracii a dovedly nás do NATO i EU, takže jejich politici jednali vždycky poctivě.",
+     proc:"Stejný faul obráceně: z některých zásluh dělá závěr o všech politicích."}
+  ]
+},
+{
+  id:"posthoc", faul:"Post hoc (po tom, tedy proto)", def:"Když jedna věc následuje po druhé, prohlásí se, že ji způsobila.",
+  kratce:"5G a koronavirus",
+  kdo:"Konspirační příspěvky · jaro 2020 · ve Velké Británii pak lidé zapalovali stožáry 5G",
+  vyrok:"Nejdřív se začalo zavádět 5G a hned potom přišel koronavirus. Je jasné, že virus šíří nové sítě.",
+  cap:"Shrnutí tvrzení konspiračních příspěvků",
+  zdroj:{t:"BBC, duben 2020", u:"https://bbc.in/2XeXeMC"},
+  moznosti:[
+    {ok:true, t:"Časová shoda ještě není příčina. Virus se šířil i v britských městech bez 5G a v zemích, kde se 5G ještě vůbec nezavádělo.",
+     proc:"Pojmenuje chybu v úvaze a přidá pozorování, které příčinnou souvislost vyvrací."},
+    {faul:"Útok na osobu", t:"Tohle sdílejí lidi, kteří v životě neotevřeli učebnici fyziky a věří každé hlouposti z internetu, takže to neber vážně.",
+     proc:"Míří na lidi, kteří tvrzení šíří, místo aby ukázala, proč je chybné."},
+    {faul:"Apel na dav", t:"Dneska už tohle skoro nikdo nesdílí a i ti, kdo tomu věřili, o tom mlčí. Takže to musel být nesmysl od samého začátku.",
+     proc:"Popularita tvrzení, ani její pokles, nerozhoduje o tom, jestli je pravdivé."}
+  ]
+},
+{
+  id:"dav", faul:"Apel na dav", def:"Něco má být pravda nebo správné, protože to dělá nebo si myslí hodně lidí.",
+  kratce:"Reklama na kryptoměnu Floki Inu",
+  kdo:"Plakát kryptoměny Floki Inu „MISSED DOGE. GET FLOKI“ · londýnské metro, 2021",
+  vyrok:"Dogecoin jsi prošvihl a ostatní na něm už vydělali. Nastup teď, než ti ujede i tohle.",
+  cap:"Volný výklad sdělení plakátu",
+  zdroj:{t:"Irish Times, březen 2022", u:"https://www.irishtimes.com/business/markets/uk-regulator-says-floki-inu-breached-advertising-standards-1.4816187"},
+  moznosti:[
+    {ok:true, t:"Že někdo vydělal na jiné kryptoměně, nic neříká o téhle. Než něco koupím, chci vědět, co za tokenem stojí a kolik můžu ztratit.",
+     proc:"Odmítá tlak „ostatní už vydělali“ a ptá se na skutečná rizika. Britský regulátor ASA reklamu zakázal právě kvůli zneužívání strachu, že člověk něco zmešká (FOMO)."},
+    {faul:"Klamná generalizace", t:"Kamarád na kryptoměnách jednou dost prodělal, takže všechny kryptoměny jsou jen podvod a nikdo by do nich neměl dát ani korunu.",
+     proc:"Z jednoho případu dělá závěr o všech kryptoměnách."},
+    {faul:"Apel na dav", t:"Nikdo z mých známých to nekupuje, i když se o peníze zajímají. Takže to bude určitě špatná investice.",
+     proc:"Stejný faul obráceně: chování okolí neříká nic o kvalitě investice."}
+  ]
+},
+{
+  id:"nevedomost", faul:"Apel na nevědomost", def:"Tvrzení má platit, protože nikdo nedokázal opak.",
+  kratce:"Web CDC o vakcínách a autismu",
+  kdo:"Web amerických Center pro kontrolu a prevenci nemocí (CDC) · listopad 2025 · přepsaná stránka o vakcínách",
+  vyrok:"Tvrzení „vakcíny nezpůsobují autismus“ není podložené důkazy, protože studie nevyloučily, že kojenecké vakcíny autismus způsobují.",
+  cap:"Volné shrnutí nového textu",
+  zdroj:{t:"NBC News, 20. 11. 2025", u:"https://www.nbcnews.com/health/health-news/cdc-autism-vaccines-webpage-studies-changes-language-rcna244936"},
+  moznosti:[
+    {ok:true, t:"Úplně vyloučit nejde nic, ani že autismus způsobují kuřecí nugetky. Velké studie na statisících dětí ale žádnou souvislost nenašly.",
+     proc:"Ukazuje, že „nikdo to nevyloučil“ není důkaz, a vrací se k tomu, co výzkum skutečně zjistil. Příklad s nugetkami použil pediatr Paul Offit."},
+    {faul:"Útok na osobu", t:"Kdo takové věci píše, je prostě proti vědě a jde mu jen o pozornost, takže s ním nemá cenu vůbec debatovat.",
+     proc:"Nálepkuje autora a debatu ukončí, místo aby ukázal chybu v úvaze."},
+    {faul:"Apel na dav", t:"Skoro všichni rodiče kolem mě své děti očkují. Kdyby to bylo nebezpečné, tolik lidí by to přece nedělalo.",
+     proc:"Kolik lidí něco dělá, není důkaz bezpečnosti. Ten přinášejí studie."}
+  ]
+},
+{
+  id:"plocha", faul:"Šikmá plocha", def:"Jeden krok má nevyhnutelně vést k řetězu stále horších důsledků.",
+  kratce:"Debata o sňatcích párů stejného pohlaví",
+  kdo:"Zuzana Majerová Zahradníková (ODS) · listopad 2018 · Sněmovna, návrh zákona o sňatcích párů stejného pohlaví",
+  vyrok:"Navrhla zákon zamítnout a zeptala se, co přijde potom: „Sňatky s dětmi? Polygamie?“",
+  cap:"Shrnutí vystoupení s citací",
+  zdroj:{t:"ČT24, 14. 11. 2018", u:"https://ct24.ceskatelevize.cz/domaci/2651909-snatky-homosexualu-nebo-manzelstvi-vyhradne-pro-muze-a-zenu-poslanci-vzrusene"},
+  moznosti:[
+    {ok:true, t:"Každou změnu je třeba posoudit zvlášť. Sňatek dvou dospělých a sňatek s dítětem se zásadně liší: dítě nemůže dát svobodný souhlas.",
+     proc:"Ukazuje, proč první krok nemusí vést k dalším. O samotném zákoně nic netvrdí, rozebírá jen logiku argumentu."},
+    {faul:"Útok na osobu", t:"Od politiků její strany se nic jiného čekat nedá, vždycky straší něčím podobným, takže to nemusíme vůbec řešit.",
+     proc:"Odmítá výrok kvůli stranické příslušnosti mluvčí, ne kvůli jeho obsahu."},
+    {faul:"Apel na dav", t:"Zeptej se kohokoli na ulici, většina lidí ti řekne, že je to přehnané. Když to většina vidí takhle, přehnané to je.",
+     proc:"Názor většiny nerozhoduje o tom, jestli argument logicky drží."}
+  ]
+},
+{
+  id:"kruh", faul:"Kruhová argumentace", def:"Závěr je skrytě obsažen už v předpokladu, ze kterého se vychází.",
+  kratce:"Ken Ham v debatě s Billem Nyem",
+  kdo:"Ken Ham, kreacionista · únor 2014 · debata s popularizátorem vědy Billem Nyem; otázka zněla, co by změnilo jeho názor",
+  vyrok:"Bible je Boží slovo, a proto je pravdivá. Od toho vycházím a nic na tom nezmění.",
+  cap:"Volné shrnutí odpovědi",
+  zdroj:{t:"HuffPost, únor 2014", u:"https://www.huffingtonpost.com/entry/assessing-the-debate-ham-_b_4824163.html"},
+  moznosti:[
+    {ok:true, t:"Víru ti neberu, ale jako důkaz to nefunguje: pravdivost Bible dokládáš Biblí. Potřebujeme důvod, který na ní nezávisí.",
+     proc:"Respektuje přesvědčení druhého a přesně ukazuje kruh v úvaze."},
+    {faul:"Útok na osobu", t:"Kdo věří, že je Země stará jen pár tisíc let, ten nemá ani základní vzdělání, a s takovým se nedá vážně diskutovat.",
+     proc:"Zpochybňuje osobu kvůli jejím názorům místo rozboru argumentu."},
+    {faul:"Apel na dav", t:"Doslovnému výkladu Bible dnes věří už jen málokdo. Když to skoro nikdo nebere vážně, je to jen přežitek.",
+     proc:"Počet věřících nic neříká o pravdivosti tvrzení, ani v jednom směru."}
+  ]
+},
+{
+  id:"otazka", faul:"Presumptivní otázka", def:"Otázka v sobě skrývá předpoklad, který se tím bere jako hotová věc.",
+  kratce:"Referendum v Polsku",
+  kdo:"Referendum polské vlády · říjen 2023 · jedna ze čtyř otázek",
+  vyrok:"„Podporujete prodej státního majetku zahraničním subjektům, vedoucí ke ztrátě kontroly … nad strategickými odvětvími ekonomiky?“",
+  cap:"Citace v překladu, zkráceno",
+  zdroj:{t:"Notes from Poland, 16. 8. 2023", u:"https://notesfrompoland.com/2023/08/16/ex-head-of-electoral-commission-calls-for-boycott-of-polish-governments-referendum/"},
+  moznosti:[
+    {ok:true, t:"Otázka už obsahuje odpověď, protože předem tvrdí, že prodej vede ke ztrátě kontroly. Férová otázka by se ptala jen na prodej.",
+     proc:"Odhalí skrytý předpoklad a navrhne neutrální podobu otázky."},
+    {faul:"Útok na osobu", t:"Otázku sestavila vláda, které stejně nikdo nevěří a která chce jen vyhrát volby, takže nemá cenu na ni vůbec odpovídat.",
+     proc:"Zpochybňuje autora místo toho, aby rozebrala, co je na otázce špatně."},
+    {faul:"Šikmá plocha", t:"Kdo dnes odmítne zahraniční investory, odradí je navždy a jeho země skončí za pár let v úplné izolaci a chudobě.",
+     proc:"Přeskakuje rovnou ke katastrofě bez dokladu, že k ní jeden krok povede."}
+  ]
+},
+{
+  id:"zamlceni", faul:"Zamlčování skutečností", def:"Uvedou se jen fakta, která se hodí, a důležitá souvislost se vynechá.",
+  kratce:"Reklama na zubní pastu Colgate",
+  kdo:"Reklama na zubní pastu Colgate · Velká Británie, 2007 · regulátor ASA ji označil za klamavou",
+  vyrok:"„80 % zubních lékařů doporučuje Colgate.“",
+  cap:"Slogan reklamy",
+  zdroj:{t:"Cosmetics Business", u:"https://www.cosmeticsbusiness.com/news/article_page/ASA_dont_recommend_Colgate/47191"},
+  moznosti:[
+    {ok:true, t:"Záleží na tom, jak se zubařů ptali. Pokud mohli jmenovat víc značek, mohla stejně vysoké číslo mít i konkurence.",
+     proc:"Ptá se právě na zamlčenou informaci. Regulátor zjistil, že zubaři v průzkumu skutečně mohli doporučit víc značek najednou."},
+    {faul:"Argument z autority", t:"Můj zubař říká, že Colgate je nejhorší pasta na trhu. Studoval to roky a rozumí tomu nejlíp, takže reklama prostě lže.",
+     proc:"Jedna autorita proti statistice nic nevyvrací."},
+    {faul:"Klamná generalizace", t:"Reklamy na kosmetiku lžou pořád a tahle nebude výjimka. Určitě je vymyšlená stejně jako všechny ostatní.",
+     proc:"Z některých klamavých reklam dělá závěr o všech."}
+  ]
+}
+];
+
+/* Těžší verze: všechny odpovědi znějí rozumně, faul je schovaný */
+const DATA2 = [
+{
+  id:"osoba", faul:"Útok na osobu", def:"Místo argumentu se napadá člověk, který ho vyslovil.",
+  kratce:"Putin o Gretě Thunbergové",
+  kdo:"Vladimir Putin, ruský prezident · říjen 2019 · reakce na projev Grety Thunbergové v OSN",
+  vyrok:"Greta je milá, ale špatně informovaná dívka. Někdo ji zmanipuloval k nereálným požadavkům a rodiče zneužívají její zápal.",
+  cap:"Volné shrnutí výroku",
+  zdroj:{t:"Reuters/Yahoo, 2. 10. 2019", u:"https://news.yahoo.com/russias-putin-criticises-greta-thunbergs-125939087.html"},
+  moznosti:[
+    {ok:true, t:"Kdo Gretu ovlivnil, je pro věc vedlejší. Jsou-li její požadavky nereálné, musí se to ukázat na tom, kolik by stály a co by přinesly.",
+     proc:"Nechává stranou osobu i její okolí a vrací se k tomu, co se dá ověřit: k nákladům a dopadům požadavků."},
+    {faul:"Útok na osobu", t:"Je fér připomenout, že ruský rozpočet stojí z velké části na prodeji ropy a plynu. Putin tedy v debatě o klimatu není nestranný a jeho hodnocení nemůže obstát.",
+     proc:"Upozornit na střet zájmů je legitimní, ale výrok to nevyvrací. Zájmy mluvčího jsou důvod jeho tvrzení pečlivě prověřit, ne ho rovnou odmítnout. Jde o skrytou podobu útoku na osobu."},
+    {faul:"Argument z autority", t:"Gretiny požadavky vycházejí z toho, co doporučují klimatologové a mezinárodní vědecké panely. Nereálné proto být nemohou, ať je jí kolik chce let.",
+     proc:"Vědci popisují, co se s klimatem děje a co by pomohlo. Jestli jsou konkrétní požadavky proveditelné, je ale i otázka ekonomiky a politiky. Odkaz na autoritu tu nahrazuje rozbor."}
+  ]
+},
+{
+  id:"dichotomie", faul:"Falešná dichotomie", def:"Situace se zúží na dvě možnosti, i když jich existuje víc.",
+  kratce:"George W. Bush po útocích 11. září",
+  kdo:"George W. Bush, prezident USA · 20. září 2001 · projev v Kongresu po útocích 11. září",
+  vyrok:"„Každý národ v každém regionu se teď musí rozhodnout. Buď jste s námi, nebo s teroristy.“",
+  cap:"Citace v překladu",
+  zdroj:{t:"VOA, 21. 9. 2001", u:"https://www.voanews.com/a/a-13-a-2001-09-21-14-bush-66411197/549664.html"},
+  moznosti:[
+    {ok:true, t:"Země může teroristy stíhat, zmrazit jim peníze a sdílet zpravodajské informace, a přitom nepodpořit vojenský zásah. Spojencem teroristů ji to nedělá.",
+     proc:"Ukazuje konkrétní postoje mezi oběma krajnostmi, a tím dvojici „buď, anebo“ rozbíjí, aniž by napadala Bushe."},
+    {faul:"Útok na osobu", t:"USA samy v minulosti podporovaly ozbrojené skupiny, které by dnes za teroristy označily. Nemají proto morální právo stavět svět před takovou volbu.",
+     proc:"Pokrytectví mluvčího může být skutečné, ale nevyvrací, že výrok zužuje volbu na dvě možnosti. Jde o útok na osobu ve formě „ty taky“ (tu quoque)."},
+    {faul:"Šikmá plocha", t:"Takové heslo je nebezpečné. Kdo dnes přijme, že nesouhlas znamená stát na straně nepřítele, zítra tak označí kritické novináře a nakonec každou opozici.",
+     proc:"Obava zní rozumně, ale odpověď neřeší, jestli je dělení na dvě možnosti správné. Místo toho kreslí řetěz důsledků, který ničím nedokládá."}
+  ]
+},
+{
+  id:"autorita", faul:"Argument z autority", def:"Tvrzení má platit jen proto, že ho řekl uznávaný člověk.",
+  kratce:"Nobelista Montagnier a varianty covidu",
+  kdo:"Příspěvky na sociálních sítích · květen 2021 · s odvoláním na nobelistu Luca Montagniera",
+  vyrok:"Nositel Nobelovy ceny za objev HIV říká, že nové varianty covidu vytváří očkování. Kdo by to měl vědět líp než on?",
+  cap:"Shrnutí typického příspěvku",
+  zdroj:{t:"PolitiFact, 28. 5. 2021", u:"https://www.politifact.com/factchecks/2021/may/28/facebook-posts/covid-19-vaccines-do-not-cause-virus-variants"},
+  moznosti:[
+    {ok:true, t:"Varianta B.1.1.7 se objevila už v září 2020, tedy dřív, než se začalo hromadně očkovat. Tvrzení tak naráží na časovou osu, ať ho vyslovil kdokoli.",
+     proc:"Nestaví proti jedné autoritě jinou, ale fakt, který tvrzení vyvrací. Na titulu mluvčího pak nezáleží."},
+    {faul:"Útok na osobu", t:"Montagnier už dříve hájil sporné teorie, třeba že si voda může „pamatovat“ stopy DNA. U člověka s takovou minulostí je rozumné jeho tvrzení rovnou odmítnout.",
+     proc:"Dřívější omyly snižují důvěryhodnost, ale nové tvrzení samy nevyvracejí. „Rovnou odmítnout“ znamená nezabývat se obsahem. Této podobě útoku na osobu se říká otrávení studny."},
+    {faul:"Klamná generalizace", t:"Delta i omikron se objevily v zemích, kde bylo očkováno jen málo lidí. Je tedy zřejmé, že nové varianty vznikají právě tam, kde se neočkuje.",
+     proc:"První věta je dobrý protiargument. Závěr ale přestřelí: ze dvou případů dělá obecné pravidlo o tom, kde varianty vznikají. To by vyžadovalo mnohem víc dat."}
+  ]
+},
+{
+  id:"generalizace", faul:"Klamná generalizace", def:"Z několika případů se dělá závěr o všech.",
+  kratce:"Andrej Babiš o tradičních stranách",
+  kdo:"Andrej Babiš, předseda ANO · březen 2017 · projev na sněmu hnutí",
+  vyrok:"„Vládly tu tradiční politické strany, které si 25 let dělaly z veřejných peněz koryto.“",
+  cap:"Citace",
+  zdroj:{t:"EuroZprávy, 24. 3. 2017", u:"https://eurozpravy.cz/domaci/politika/185433-kdybych-nerozumel-lidem-nikdy-bych-nevybudoval-uspesnou-firmu-aneb-sedm-recnickych-triku-andreje-babise"},
+  moznosti:[
+    {ok:true, t:"Kauzy se zneužitím veřejných peněz se objevily u řady stran. O všech a celých 25 letech by se ale dalo mluvit, jen kdyby šlo o pravidlo, ne o jednotlivé případy.",
+     proc:"Uznává, co je doložené, a přesně ukazuje, kde závěr přesahuje důkazy."},
+    {faul:"Útok na osobu", t:"Takové soudy by měl vynášet někdo, kdo sám nikdy nečelil podezřením z nakládání s veřejnými penězi. Z Babišových úst proto tvrzení nemá žádnou váhu.",
+     proc:"I kdyby výtka seděla, tvrzení o tradičních stranách tím vyvrácené není. Pravdivost výroku nezávisí na tom, kdo ho vyslovil. Jde o faul „ty taky“ (tu quoque)."},
+    {faul:"Klamná generalizace", t:"Znám řadu komunálních politiků z tradičních stran, kteří pracují poctivě a za málo peněz. Tvrzení o korytech je proto nespravedlivé ke všem politikům těchto stran.",
+     proc:"Zní to vstřícně, ale je to stejný faul jako ve výroku, jen obráceně: z několika známých případů se dělá závěr o celku."}
+  ]
+},
+{
+  id:"posthoc", faul:"Post hoc (po tom, tedy proto)", def:"Když jedna věc následuje po druhé, prohlásí se, že ji způsobila.",
+  kratce:"5G a koronavirus",
+  kdo:"Konspirační příspěvky · jaro 2020 · ve Velké Británii pak lidé zapalovali stožáry 5G",
+  vyrok:"Nejdřív se začalo zavádět 5G a hned potom přišel koronavirus. Je jasné, že virus šíří nové sítě.",
+  cap:"Shrnutí tvrzení konspiračních příspěvků",
+  zdroj:{t:"BBC, duben 2020", u:"https://bbc.in/2XeXeMC"},
+  moznosti:[
+    {ok:true, t:"Kdyby virus šířilo 5G, nešířil by se stejně rychle tam, kde 5G není. On se tam ale šířil, třeba v britských městech bez stožárů a v zemích bez 5G.",
+     proc:"Domýšlí, co by z tvrzení plynulo, a ukazuje případy, které mu odporují. Tím odděluje časovou shodu od příčiny."},
+    {faul:"Argument z autority", t:"Operátoři i zdravotnické úřady opakovaně ujistili, že sítě 5G jsou pro lidi bezpečné. Tolik institucí by se v něčem tak zásadním neshodovalo omylem.",
+     proc:"Ujištění institucí samo nic nevysvětluje a operátoři navíc nejsou nestranní. Bezpečnost sítí je také jiná otázka než šíření viru. Chybí rozbor, proč z časové shody neplyne příčina."},
+    {faul:"Apel na dav", t:"Teorii o 5G dnes odmítá drtivá většina lidí, včetně mnohých, kdo ji na jaře 2020 sami sdíleli. Tak široké odmítnutí ukazuje, že na ní nic nebylo.",
+     proc:"Kolik lidí teorii přijímá nebo odmítá, nerozhoduje o tom, jestli je pravdivá. Kdyby jí většina věřila, pravdivější by tím nebyla."}
+  ]
+},
+{
+  id:"dav", faul:"Apel na dav", def:"Něco má být pravda nebo správné, protože to dělá nebo si myslí hodně lidí.",
+  kratce:"Reklama na kryptoměnu Floki Inu",
+  kdo:"Plakát kryptoměny Floki Inu „MISSED DOGE. GET FLOKI“ · londýnské metro, 2021",
+  vyrok:"Dogecoin jsi prošvihl a ostatní na něm už vydělali. Nastup teď, než ti ujede i tohle.",
+  cap:"Volný výklad sdělení plakátu",
+  zdroj:{t:"Irish Times, březen 2022", u:"https://www.irishtimes.com/business/markets/uk-regulator-says-floki-inu-breached-advertising-standards-1.4816187"},
+  moznosti:[
+    {ok:true, t:"Každá kryptoměna se vyvíjí jinak a růst dogecoinu nic neříká o budoucnosti Floki. Rozhodovat bych se měl podle toho, co za tokenem stojí a kolik můžu ztratit.",
+     proc:"Odmítá tlak „ostatní už vydělali“ a ptá se na skutečná rizika. Britský regulátor ASA reklamu zakázal právě kvůli zneužívání strachu, že člověk něco zmešká (FOMO)."},
+    {faul:"Argument z autority", t:"Warren Buffett, jeden z nejúspěšnějších investorů historie, kryptoměny dlouhodobě odmítá jako čistou spekulaci. Je rozumné řídit se jeho úsudkem a do Floki nejít.",
+     proc:"Názor slavného investora je zajímavý, ale nenahradí rozbor konkrétní investice. I uznávaní investoři se mýlí a jejich přístup nemusí odpovídat tvé situaci."},
+    {faul:"Apel na dav", t:"Na investičních fórech se teď většina lidí shoduje, že meme coiny jsou bublina, která brzy praskne. Kde se shodne tolik investorů, je rozumné jim věřit.",
+     proc:"Je to stejný faul jako v reklamě, jen s opačným závěrem. Rozhodnutí se opírá o to, co si myslí většina, ne o vlastnosti investice."}
+  ]
+},
+{
+  id:"nevedomost", faul:"Apel na nevědomost", def:"Tvrzení má platit, protože nikdo nedokázal opak.",
+  kratce:"Web CDC o vakcínách a autismu",
+  kdo:"Web amerických Center pro kontrolu a prevenci nemocí (CDC) · listopad 2025 · přepsaná stránka o vakcínách",
+  vyrok:"Tvrzení „vakcíny nezpůsobují autismus“ není podložené důkazy, protože studie nevyloučily, že kojenecké vakcíny autismus způsobují.",
+  cap:"Volné shrnutí nového textu",
+  zdroj:{t:"NBC News, 20. 11. 2025", u:"https://www.nbcnews.com/health/health-news/cdc-autism-vaccines-webpage-studies-changes-language-rcna244936"},
+  moznosti:[
+    {ok:true, t:"Žádná studie nedokáže, že něco vůbec neexistuje. Umí ale porovnat očkované a neočkované děti, a velké studie žádný rozdíl v autismu nenašly.",
+     proc:"Ukazuje, proč požadavek „vyloučit“ nedává smysl, a vrací se k tomu, co výzkum skutečně umí zjistit a co zjistil."},
+    {faul:"Argument z autority", t:"Proti novému textu se ostře ohradily lékařské společnosti a řada předních odborníků. Když nesouhlasí tolik kapacit, je zřejmé, že text je chybný.",
+     proc:"Nesouhlas odborníků je dobrý důvod text prověřit, ale sám ho nevyvrací. Chybí to podstatné: co je na textu logicky špatně."},
+    {faul:"Útok na osobu", t:"Stránku přepsalo nové vedení, které je známé svými pochybnostmi o očkování. Text tak odráží spíš názory autorů než vědu a nemusíme se jím vážně zabývat.",
+     proc:"Postoje autorů vysvětlují, proč text vznikl, ale neukazují, kde je v něm chyba. Odmítnout ho kvůli autorům je útok na osobu, i když ty postoje existují."}
+  ]
+},
+{
+  id:"plocha", faul:"Šikmá plocha", def:"Jeden krok má nevyhnutelně vést k řetězu stále horších důsledků.",
+  kratce:"Debata o sňatcích párů stejného pohlaví",
+  kdo:"Zuzana Majerová Zahradníková (ODS) · listopad 2018 · Sněmovna, návrh zákona o sňatcích párů stejného pohlaví",
+  vyrok:"Navrhla zákon zamítnout a zeptala se, co přijde potom: „Sňatky s dětmi? Polygamie?“",
+  cap:"Shrnutí vystoupení s citací",
+  zdroj:{t:"ČT24, 14. 11. 2018", u:"https://ct24.ceskatelevize.cz/domaci/2651909-snatky-homosexualu-nebo-manzelstvi-vyhradne-pro-muze-a-zenu-poslanci-vzrusene"},
+  moznosti:[
+    {ok:true, t:"Zákon by se týkal jen svazku dvou dospělých se souhlasem obou. Sňatkům dětí a mnohoženství brání jiná pravidla, která by změna nijak nerušila.",
+     proc:"Ukazuje, proč první krok automaticky nevede k dalším: mezi nimi stojí samostatná pravidla. O samotném zákoně nic netvrdí, rozebírá jen logiku argumentu."},
+    {faul:"Apel na dav", t:"Podle průzkumů veřejného mínění manželství pro páry stejného pohlaví podporuje většina Čechů. Obavy ze sňatků s dětmi tak jdou proti tomu, co si myslí společnost.",
+     proc:"Názor většiny nic neříká o tom, jestli řetěz důsledků logicky drží. Argument je stejně silný nebo slabý, ať ho podporuje kdokoli."},
+    {faul:"Útok na osobu", t:"Podobné obavy v minulosti často zaznívaly od politiků, kteří změny odmítali z náboženského přesvědčení. Za argumentem tak stojí spíš víra než skutečné riziko.",
+     proc:"Spekuluje o motivech místo rozboru argumentu. I kdyby za ním stála víra, nic to neříká o tom, jestli řetěz důsledků platí."}
+  ]
+},
+{
+  id:"kruh", faul:"Kruhová argumentace", def:"Závěr je skrytě obsažen už v předpokladu, ze kterého se vychází.",
+  kratce:"Ken Ham v debatě s Billem Nyem",
+  kdo:"Ken Ham, kreacionista · únor 2014 · debata s popularizátorem vědy Billem Nyem; otázka zněla, co by změnilo jeho názor",
+  vyrok:"Bible je Boží slovo, a proto je pravdivá. Od toho vycházím a nic na tom nezmění.",
+  cap:"Volné shrnutí odpovědi",
+  zdroj:{t:"HuffPost, únor 2014", u:"https://www.huffingtonpost.com/entry/assessing-the-debate-ham-_b_4824163.html"},
+  moznosti:[
+    {ok:true, t:"Opírat důvěru v Bibli o to, co Bible tvrdí sama o sobě, přesvědčí jen toho, kdo to předem přijímá. V debatě potřebujeme důvod, který na Bibli nezávisí.",
+     proc:"Respektuje přesvědčení druhého a přesně ukazuje kruh: závěr je už obsažen v předpokladu."},
+    {faul:"Apel na dav", t:"Doslovný výklad Bible odmítá i řada velkých církví včetně katolické. Pokud ho nepřijímá ani většina křesťanů, těžko může být správný.",
+     proc:"Kolik křesťanů nebo církví výklad přijímá, nic neříká o tom, jestli je pravdivý. Navíc to vůbec neřeší kruh v Hamově úvaze."},
+    {faul:"Útok na osobu", t:"Ham stojí v čele organizace, která na kreacionismu vydělává, mimo jiné provozuje zábavní park s Noemovou archou. Jeho odpověď je proto hlavně obchodní.",
+     proc:"Obchodní zájmy mohou být skutečné, ale úvahu nevyvracejí. Kruh v argumentu by tam byl, i kdyby na něm Ham nevydělal ani korunu."}
+  ]
+},
+{
+  id:"otazka", faul:"Presumptivní otázka", def:"Otázka v sobě skrývá předpoklad, který se tím bere jako hotová věc.",
+  kratce:"Referendum v Polsku",
+  kdo:"Referendum polské vlády · říjen 2023 · jedna ze čtyř otázek",
+  vyrok:"„Podporujete prodej státního majetku zahraničním subjektům, vedoucí ke ztrátě kontroly … nad strategickými odvětvími ekonomiky?“",
+  cap:"Citace v překladu, zkráceno",
+  zdroj:{t:"Notes from Poland, 16. 8. 2023", u:"https://notesfrompoland.com/2023/08/16/ex-head-of-electoral-commission-calls-for-boycott-of-polish-governments-referendum/"},
+  moznosti:[
+    {ok:true, t:"Ať odpovíš ano, nebo ne, přijímáš předpoklad, že prodej vede ke ztrátě kontroly. Férová otázka by se ptala jen na prodej a předpoklad by nejdřív doložila.",
+     proc:"Ukazuje, že skrytý předpoklad je obsažený v obou možných odpovědích, a navrhuje neutrální znění."},
+    {faul:"Šikmá plocha", t:"Pokud si vláda zvykne ptát se voličů otázkami s předem daným výsledkem, příště je využije k omezení médií a nakonec k oslabení samotných voleb.",
+     proc:"Kritika manipulativních otázek je oprávněná, ale místo rozboru téhle otázky odpověď kreslí řetěz budoucích kroků bez jakéhokoli dokladu."},
+    {faul:"Útok na osobu", t:"Referendum se konalo ve stejný den jako parlamentní volby a mělo hlavně zmobilizovat voliče vládní strany. Jeho otázky proto není nutné brát vážně.",
+     proc:"Záměr autorů může být skutečný, ale nevysvětluje, co je na samotné otázce špatně. Odmítnout ji kvůli motivům je útok na autora místo obsahu."}
+  ]
+},
+{
+  id:"zamlceni", faul:"Zamlčování skutečností", def:"Uvedou se jen fakta, která se hodí, a důležitá souvislost se vynechá.",
+  kratce:"Reklama na zubní pastu Colgate",
+  kdo:"Reklama na zubní pastu Colgate · Velká Británie, 2007 · regulátor ASA ji označil za klamavou",
+  vyrok:"„80 % zubních lékařů doporučuje Colgate.“",
+  cap:"Slogan reklamy",
+  zdroj:{t:"Cosmetics Business", u:"https://www.cosmeticsbusiness.com/news/article_page/ASA_dont_recommend_Colgate/47191"},
+  moznosti:[
+    {ok:true, t:"Než číslu uvěřím, chci vědět, jak zněla otázka. Pokud mohli zubaři doporučit víc značek najednou, podobné číslo mohla mít i konkurence.",
+     proc:"Ptá se právě na zamlčenou informaci. Regulátor zjistil, že zubaři v průzkumu skutečně mohli doporučit víc značek najednou."},
+    {faul:"Klamná generalizace", t:"Firmy si průzkumy pro reklamy obvykle platí samy a vybírají výsledky, které se jim hodí. U Colgate to bude stejné, takže tomu číslu nevěř.",
+     proc:"Závěr náhodou míří správně, ale úvaha ne: z toho, co firmy „obvykle“ dělají, dělá jistotu o konkrétní reklamě. Je potřeba zjistit, jak průzkum skutečně proběhl."},
+    {faul:"Apel na nevědomost", t:"Dokud Colgate nezveřejní celé znění průzkumu, musíme brát tvrzení o 80 % jako nepravdivé. Co nebylo doloženo, prostě neplatí.",
+     proc:"Nedoložené tvrzení ještě není nepravdivé. Z chybějícího důkazu nelze usoudit opak. Problém reklamy nebyl v samotném čísle, ale v tom, co zamlčela."}
+  ]
+}
+];
+
+const LEVELS = {
+  zaklad:{nazev:"Základní", popis:"Špatné odpovědi faulují zřetelně.", data:DATA1},
+  tezsi:{nazev:"Těžší", popis:"Všechny odpovědi znějí rozumně, faul je schovaný.", data:DATA2}
+};
+const MODES = {easy:"Se jménem faulu", hard:"Naslepo"};
+const KEY = "protiargument-trida-v1";
+const SIGN_KEY = "protiargument-podpis-v1";
+const LETTERS = ["A","B","C"];
+const app = document.getElementById("app");
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let state;
+let sign = {jmeno:"", trida:""};
+
+/* ---------- Pomocné funkce ---------- */
+function D(){ return (LEVELS[state.level] || LEVELS.zaklad).data; }
+function fresh(){
+  return {screen:"start", level:"zaklad", mode:"easy", order:[], perm:{}, idx:0, answers:{},
+          id:"", jmeno:"", trida:"", startedAt:0, finishedAt:0, send:"none", sendErr:""};
+}
+function valid(s){
+  if(!s || typeof s!=="object" || !Array.isArray(s.order) || !s.perm || !s.answers) return false;
+  if(!Object.prototype.hasOwnProperty.call(LEVELS, s.level)) return false;
+  const n = LEVELS[s.level].data.length;
+  if(s.order.length!==0 && s.order.length!==n) return false;
+  if(s.screen!=="start" && s.order.length!==n) return false;
+  return true;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(valid(s)) return Object.assign(fresh(), s); }catch(e){} return null; }
+function saveSign(){ try{ localStorage.setItem(SIGN_KEY, JSON.stringify(sign)); }catch(e){} }
+function loadSign(){ try{ const s=JSON.parse(localStorage.getItem(SIGN_KEY)||"null"); if(s && typeof s.jmeno==="string") return {jmeno:s.jmeno, trida:String(s.trida||"")}; }catch(e){} return {jmeno:"", trida:""}; }
+function uid(){
+  try{ if(window.crypto && crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* české jednopísmenné předložky a spojky nezůstanou na konci řádku */
+function nb(s){ const r=/(^|[\s(„])([vkszouaiVKSZOUAI])\s+/g; return String(s).replace(r,"$1$2 ").replace(r,"$1$2 "); }
+function T(s){ return esc(nb(s)); }
+function clean(s, max){ return String(s||"").replace(/\s+/g," ").trim().slice(0,max); }
+function answeredCount(){ return Object.keys(state.answers).length; }
+function score(){ let n=0; D().forEach(q=>{ const a=state.answers[q.id]; if(a!==undefined && q.moznosti[a] && q.moznosti[a].ok) n++; }); return n; }
+function karty(n){ if(n===1) return "žlutá karta"; if(n>=2 && n<=4) return "žluté karty"; return "žlutých karet"; }
+function body(n){ if(n===1) return "bod"; if(n>=2 && n<=4) return "body"; return "bodů"; }
+function currentQ(){ return D()[state.order[state.idx]]; }
+function toTop(){ window.scrollTo(0,0); }
+function focusMain(){ const h=document.getElementById("focus-target"); if(h) h.focus({preventScroll:true}); }
+
+function newGame(level, mode){
+  const data = LEVELS[level].data;
+  const perm = {}; data.forEach(q=>{ perm[q.id]=shuffle([0,1,2]); });
+  state = {screen:"q", level:level, mode:mode, order:shuffle(data.map((_,i)=>i)), perm:perm, idx:0, answers:{},
+           id:uid(), jmeno:sign.jmeno, trida:sign.trida, startedAt:Date.now(), finishedAt:0, send:"none", sendErr:""};
+  save(); render(); toTop(); focusMain();
+}
+
+/* ---------- Obrazovky ---------- */
+function render(){
+  if(state.screen==="q") renderQ();
+  else if(state.screen==="end") renderEnd();
+  else renderStart();
+}
+
+function renderStart(){
+  const n = answeredCount();
+  const total = D().length;
+  const inProgress = state.order.length===total && n>0 && n<total && state.screen!=="end";
+  app.innerHTML = `
+  <section class="start" aria-labelledby="focus-target">
+    <p class="eyebrow">Argumentační fauly · cvičení</p>
+    <h1 id="focus-target" tabindex="-1">Protiargument bez faulu</h1>
+    <p class="lead">${T("Skutečné výroky z veřejného prostoru, u každého jeden argumentační faul. Vyber odpověď, která výrok vyvrací a sama přitom nefauluje.")}</p>
+    <div class="pitch" aria-label="11 výroků, ke každému 3 odpovědi, z toho 1 bez faulu">
+      <div class="stat"><b>11</b><span>výroků</span></div>
+      <div class="stat"><b>3</b><span>odpovědi</span></div>
+      <div class="stat"><b>1</b><span>bez faulu</span></div>
+    </div>
+    <ul class="rules">
+      <li><span class="tick" aria-hidden="true">✓</span><span>${T("Fér odpověď znamená bod.")}</span></li>
+      <li><span class="ycard" aria-hidden="true"></span><span>${T("Odpověď, která sama fauluje, dostane žlutou kartu.")}</span></li>
+      <li><span class="tick" aria-hidden="true">↗</span><span>${T("Na konci se výsledek odešle učiteli.")}</span></li>
+    </ul>
+
+    <form class="sign" id="sign-form" novalidate>
+      <h2>Podpis</h2>
+      <div class="row2">
+        <div class="field">
+          <label for="jmeno">Jméno a příjmení</label>
+          <input id="jmeno" name="jmeno" type="text" autocomplete="name" maxlength="60" required value="${esc(sign.jmeno)}">
+        </div>
+        <div class="field">
+          <label for="trida">Třída</label>
+          <input id="trida" name="trida" type="text" autocomplete="off" maxlength="20" required placeholder="např. 3.A" value="${esc(sign.trida)}">
+        </div>
+      </div>
+      <p class="err" id="sign-err" role="alert"></p>
+
+      <fieldset class="modes">
+        <legend>Úroveň</legend>
+        ${Object.keys(LEVELS).map(k=>`
+        <label class="mode" for="lvl-${k}"><input type="radio" id="lvl-${k}" name="level" value="${k}" ${state.level===k?"checked":""}>
+          <span><b>${esc(LEVELS[k].nazev)}</b><small>${T(LEVELS[k].popis)}</small></span></label>`).join("")}
+      </fieldset>
+      <fieldset class="modes">
+        <legend>Režim</legend>
+        <label class="mode" for="mode-easy"><input type="radio" id="mode-easy" name="mode" value="easy" ${state.mode!=="hard"?"checked":""}>
+          <span><b>Se jménem faulu</b><small>${T("U výroku vidíš, o jaký faul jde.")}</small></span></label>
+        <label class="mode" for="mode-hard"><input type="radio" id="mode-hard" name="mode" value="hard" ${state.mode==="hard"?"checked":""}>
+          <span><b>Naslepo</b><small>${T("Faul poznáš sám, ukáže se až po odpovědi.")}</small></span></label>
+      </fieldset>
+
+      <div class="stack">
+        ${inProgress ? `<button type="button" class="primary" id="resume-btn">Pokračovat · výrok ${state.idx+1}/${total}</button>` : ""}
+        <button type="submit" class="${inProgress?"secondary":"primary"}" id="start-btn">${inProgress?"Začít znovu":"Podepsat a začít"}</button>
+      </div>
+    </form>
+    ${inProgress ? `<p class="note">${T("Rozehraná hra: "+state.jmeno+", "+state.trida+" · "+LEVELS[state.level].nazev+" úroveň")}</p>` : ""}
+    <div id="pending-box" role="status" aria-live="polite"></div>
+    ${SCRIPT_URL ? "" : `<p class="note warn">${T("Pro učitele: ukládání výsledků zatím není nastavené. V souboru chybí adresa Apps Scriptu (SCRIPT_URL).")}</p>`}
+  </section>`;
+  updatePendingBox();
+
+  const form = document.getElementById("sign-form");
+  const jm = document.getElementById("jmeno"), tr = document.getElementById("trida"), err = document.getElementById("sign-err");
+  [jm,tr].forEach(i=>i.addEventListener("input", ()=>{ i.removeAttribute("aria-invalid"); err.textContent=""; }));
+  form.addEventListener("submit", e=>{
+    e.preventDefault();
+    const j = clean(jm.value,60), t = clean(tr.value,20);
+    let msg = "";
+    jm.removeAttribute("aria-invalid"); tr.removeAttribute("aria-invalid");
+    if(j.split(" ").filter(Boolean).length<2 || j.length<4){ msg="Napiš jméno i příjmení."; jm.setAttribute("aria-invalid","true"); }
+    else if(!t){ msg="Doplň třídu."; tr.setAttribute("aria-invalid","true"); }
+    if(msg){ err.textContent=msg; (jm.getAttribute("aria-invalid")?jm:tr).focus(); return; }
+    sign = {jmeno:j, trida:t}; saveSign();
+    const lv = (form.querySelector('input[name="level"]:checked')||{}).value || "zaklad";
+    const md = (form.querySelector('input[name="mode"]:checked')||{}).value || "easy";
+    newGame(LEVELS[lv] ? lv : "zaklad", md==="hard" ? "hard" : "easy");
+  });
+  const r = document.getElementById("resume-btn");
+  if(r) r.addEventListener("click", ()=>{ state.screen="q"; save(); render(); toTop(); focusMain(); });
+}
+
+function renderQ(){
+  const data = D();
+  const q = currentQ();
+  const a = state.answers[q.id];
+  const answered = a!==undefined;
+  const reveal = state.mode!=="hard" || answered;
+  const perm = state.perm[q.id] || [0,1,2];
+  const sc = score();
+  const last = state.idx===data.length-1;
+
+  const segs = state.order.map((qi,k)=>{
+    const x = state.answers[data[qi].id];
+    let c = "";
+    if(x!==undefined) c = data[qi].moznosti[x].ok ? "ok" : "bad";
+    else if(k===state.idx) c = "cur";
+    return `<li class="${c}"></li>`;
+  }).join("");
+
+  const foul = reveal
+    ? `<span class="foul"><span class="ycard" aria-hidden="true"></span>Faul: ${T(q.faul)}</span><p class="def">${T(q.def)}</p>`
+    : `<span class="foul hidden">Faul: ?</span><p class="def">${T("Jaký faul výrok obsahuje, se dozvíš po odpovědi.")}</p>`;
+
+  let opts = "";
+  perm.forEach((oi,p)=>{
+    const o = q.moznosti[oi];
+    if(!answered){
+      opts += `<button type="button" class="opt" data-oi="${oi}"><span class="key" aria-hidden="true">${LETTERS[p]}</span><span class="txt"><span class="sr">Možnost ${LETTERS[p]}: </span>${T(o.t)}</span></button>`;
+    } else {
+      const mine = oi===a;
+      const tag = o.ok
+        ? `<span class="tag good">✓ Bez faulu</span>`
+        : `<span class="tag"><span class="ycard" aria-hidden="true"></span>Fauluje: ${T(o.faul)}</span>`;
+      opts += `<div class="opt ${o.ok?"is-ok":"is-bad"} ${mine?"is-mine":""}"><span class="key" aria-hidden="true">${o.ok?"✓":LETTERS[p]}</span>
+        <span class="txt"><span class="sr">Možnost ${LETTERS[p]}: </span>${T(o.t)}
+          <span class="tagrow">${tag}${mine?`<span class="mine">Tvoje volba</span>`:""}</span>
+          <span class="why">${T(o.proc)}</span></span></div>`;
+    }
+  });
+
+  let verdict = "", vcls = "";
+  if(answered){
+    const o = q.moznosti[a];
+    if(o.ok){ vcls="good"; verdict=`<strong>Čistý zákrok</strong>${T("Tvoje odpověď míří na argument a sama nefauluje. Máš bod.")}`; }
+    else { vcls="bad"; verdict=`<span class="bigcard" aria-hidden="true"></span><strong>Žlutá karta</strong>${T("Tvoje odpověď sama fauluje: "+o.faul+". Fér odpověď je označená zeleně.")}`; }
+  }
+
+  app.innerHTML = `
+  <header class="board">
+    <button type="button" class="home" id="home-btn" aria-label="Zpět na úvod">‹ Úvod</button>
+    <span>Výrok <b>${state.idx+1}</b>/${data.length}</span>
+    <span>Body <b>${sc}</b></span>
+  </header>
+  <ol class="segments" aria-hidden="true">${segs}</ol>
+  <article class="claim">
+    ${foul}
+    <p class="who">${T(q.kdo)}</p>
+    <blockquote class="quote">${T(q.vyrok)}</blockquote>
+    <p class="cap">${T(q.cap)}</p>
+  </article>
+  <h2 class="task" id="focus-target" tabindex="-1">${T("Která odpověď výrok vyvrací bez faulu?")}</h2>
+  <div class="verdict ${vcls}" id="verdict" tabindex="-1" role="status">${verdict}</div>
+  <div class="options" role="group" aria-label="Tři možné protiargumenty">${opts}</div>
+  ${answered ? `<p class="source">Zdroj: <a href="${esc(q.zdroj.u)}" target="_blank" rel="noopener noreferrer">${T(q.zdroj.t)}</a></p>` : ""}
+  <div class="actionbar">
+    ${answered
+      ? `<button type="button" class="primary" id="next-btn">${last?"Dokončit a odeslat":"Další výrok"}</button>`
+      : `<p class="hint">${T("Klepni na jednu ze tří odpovědí.")}</p>`}
+  </div>`;
+
+  document.getElementById("home-btn").addEventListener("click", ()=>{ state.screen="start"; save(); render(); toTop(); focusMain(); });
+  app.querySelectorAll("button.opt").forEach(b=>b.addEventListener("click", ()=>choose(Number(b.dataset.oi))));
+  const nx = document.getElementById("next-btn");
+  if(nx) nx.addEventListener("click", next);
+}
+
+function choose(oi){
+  const q = currentQ();
+  if(state.answers[q.id]!==undefined) return;
+  state.answers[q.id] = oi;
+  save(); renderQ();
+  const v = document.getElementById("verdict");
+  if(v){ v.focus({preventScroll:true}); v.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }
+}
+
+function next(){
+  if(state.idx < D().length-1){ state.idx++; state.screen="q"; save(); render(); toTop(); focusMain(); return; }
+  state.screen="end"; state.finishedAt=Date.now(); state.send="none"; state.sendErr="";
+  queueCurrent();
+  save(); render(); toTop(); focusMain();
+  sendResult();
+}
+
+function renderEnd(){
+  const data = D();
+  const sc = score(), bad = data.length-sc;
+  const rating = sc===data.length ? "Fair play. Ani jedna karta."
+    : sc>=8 ? "Výborně, rozhodčí skoro nepískal."
+    : sc>=5 ? "Slušný výkon, ale pár karet padlo. Projdi si přehled níže."
+    : "Hodně karet. Projdi si vysvětlení a zkus to znovu.";
+  const items = state.order.map(qi=>{
+    const q = data[qi], a = state.answers[q.id];
+    const ok = a!==undefined && q.moznosti[a].ok;
+    const good = q.moznosti.find(o=>o.ok);
+    return `<li class="rv ${ok?"ok":"bad"}">
+      <div class="rv-head">${ok?`<span class="mark" aria-hidden="true">✓</span>`:`<span class="ycard" aria-hidden="true"></span>`}
+        <span><span class="sr">${ok?"Správně":"Žlutá karta"}: </span><b>${T(q.faul)}</b><span class="rv-sub">${T(q.kratce)}</span></span></div>
+      ${ok?"":`<p class="rv-fix"><span>Bez faulu:</span> ${T(good.t)}</p>`}
+    </li>`;
+  }).join("");
+  app.innerHTML = `
+  <section class="end" aria-labelledby="focus-target">
+    <p class="eyebrow">Konec zápasu · ${esc(LEVELS[state.level].nazev)} úroveň</p>
+    <h1 class="sr" id="focus-target" tabindex="-1">Výsledek: ${sc} z ${data.length} ${body(sc)}</h1>
+    <p class="player">${T(state.jmeno)} · ${T(state.trida)}${state.mode==="hard"?" · naslepo":""}</p>
+    <div class="final" aria-hidden="true"><span class="big">${sc}</span><span class="of">/ ${data.length}</span></div>
+    <p class="rating">${T(rating)}</p>
+    <p class="cards">${bad>0?`<span class="ycard" aria-hidden="true"></span>`:""}${bad} ${karty(bad)}</p>
+    <div class="send" id="send-box" role="status" aria-live="polite"></div>
+    <h2>Přehled výroků</h2>
+    <ol class="review">${items}</ol>
+    <div class="stack">
+      <button type="button" class="primary" id="again-btn">Hrát znovu v novém pořadí</button>
+      <button type="button" class="secondary" id="start-btn">Zpět na úvod</button>
+    </div>
+  </section>`;
+  document.getElementById("again-btn").addEventListener("click", ()=>{ sign={jmeno:state.jmeno, trida:state.trida}; newGame(state.level, state.mode); });
+  document.getElementById("start-btn").addEventListener("click", ()=>{ state.screen="start"; save(); render(); toTop(); focusMain(); });
+  updateSendBox();
+}
+
+/* ---------- Odeslání výsledku do Google tabulky ---------- */
+function payload(){
+  const data = D(), detail = {}, chyby = [];
+  data.forEach(q=>{
+    const a = state.answers[q.id];
+    const o = a!==undefined ? q.moznosti[a] : null;
+    detail[q.id] = o && o.ok ? 1 : 0;
+    if(o && !o.ok) chyby.push(q.faul+" → "+o.faul);
+  });
+  return {
+    id: state.id, jmeno: state.jmeno, trida: state.trida,
+    verze: LEVELS[state.level].nazev, rezim: MODES[state.mode] || MODES.easy,
+    body: score(), max: data.length,
+    trvani: Math.max(0, Math.round((state.finishedAt - state.startedAt)/1000)),
+    detail: detail, chyby: chyby.join("; ")
+  };
+}
+
+/* Neodeslané výsledky čekají ve frontě v prohlížeči, dokud je server nepotvrdí.
+   Server pozná opakované odeslání podle ID pokusu a uloží ho jen jednou. */
+const OUT_KEY = "protiargument-odeslat-v1";
+let sending = false;
+function loadOut(){ try{ const a=JSON.parse(localStorage.getItem(OUT_KEY)||"[]"); return Array.isArray(a) ? a.filter(p=>p && p.id) : []; }catch(e){ return []; } }
+function saveOut(a){ try{ localStorage.setItem(OUT_KEY, JSON.stringify(a)); }catch(e){} }
+function queueCurrent(){
+  if(!state.id) return;
+  const out = loadOut();
+  if(!out.some(p=>p.id===state.id)){ out.push(payload()); saveOut(out); }
+}
+
+async function postOne(p){
+  let timer;
+  try{
+    const ctrl = ("AbortController" in window) ? new AbortController() : null;
+    if(ctrl) timer = setTimeout(()=>ctrl.abort(), 20000);
+    const res = await fetch(SCRIPT_URL, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify(p),
+      redirect:"follow",
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    const txt = (await res.text()).trim();
+    if(res.ok && /^OK/.test(txt)) return {ok:true};
+    return {ok:false, err: txt.slice(0,140) || ("Server odpověděl kódem "+res.status+".")};
+  }catch(e){
+    return {ok:false, err: (e && e.name==="AbortError") ? "Server neodpověděl včas." : "Nepodařilo se spojit se serverem."};
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+
+async function sendResult(){
+  const onEnd = state.screen==="end";
+  if(!SCRIPT_URL){ if(onEnd){ state.send="off"; save(); updateSendBox(); } return; }
+  if(sending) return;
+  sending = true;
+  if(onEnd && state.send!=="ok"){ queueCurrent(); state.send="sending"; state.sendErr=""; save(); updateSendBox(); }
+  updatePendingBox();
+  const queue = loadOut();
+  for(const p of queue){
+    const r = await postOne(p);
+    if(r.ok){ saveOut(loadOut().filter(x=>x.id!==p.id)); }
+    if(p.id===state.id && state.screen==="end"){
+      state.send = r.ok ? "ok" : "error";
+      state.sendErr = r.ok ? "" : r.err;
+    }
+  }
+  sending = false;
+  save();
+  if(state.screen==="end") updateSendBox();
+  updatePendingBox();
+}
+
+function updatePendingBox(){
+  const box = document.getElementById("pending-box");
+  if(!box) return;
+  const pending = SCRIPT_URL ? loadOut().length : 0;
+  if(!pending){ box.className = ""; box.innerHTML = ""; return; }
+  box.className = "send error";
+  box.innerHTML = `<strong>${pending===1?"1 dokončený pokus čeká":"Dokončené pokusy čekají"} na odeslání</strong>
+    <span>${T("Odešle se sám, jakmile bude připojení. Můžeš to zkusit i hned.")}</span>
+    <button type="button" class="secondary" id="flush-btn" ${sending?"disabled":""}>${sending?"Odesílám…":"Odeslat teď"}</button>`;
+  document.getElementById("flush-btn").addEventListener("click", ()=>sendResult());
+}
+
+function updateSendBox(){
+  const box = document.getElementById("send-box");
+  if(!box) return;
+  const s = state.send;
+  box.className = "send " + (s==="ok"?"ok":s==="error"?"error":s==="off"?"off":"sending");
+  if(s==="ok"){
+    box.innerHTML = `<strong>✓ Výsledek je uložený u učitele</strong><span>${T("Můžeš hrát znovu, každý dokončený pokus se uloží zvlášť.")}</span>`;
+  } else if(s==="error"){
+    box.innerHTML = `<strong>Výsledek se nepodařilo uložit</strong><span>${T((state.sendErr?state.sendErr+" ":"")+"Zkontroluj připojení k internetu a zkus to znovu. Když to nepůjde, ukaž tuto obrazovku učiteli.")}</span>
+      <button type="button" class="primary" id="retry-btn">Odeslat znovu</button>`;
+    document.getElementById("retry-btn").addEventListener("click", sendResult);
+  } else if(s==="off"){
+    box.innerHTML = `<strong>Výsledek se neukládá</strong><span>${T("Ukládání výsledků zatím není nastavené. Ukaž tuto obrazovku učiteli.")}</span>`;
+  } else {
+    box.innerHTML = `<strong>Ukládám výsledek…</strong><span>${T("Nezavírej prosím stránku.")}</span>`;
+  }
+}
+
+/* ---------- Klávesnice: 1–3 / A–C volí, Enter nebo → pokračuje ---------- */
+document.addEventListener("keydown", e=>{
+  if(!state || state.screen!=="q" || e.altKey || e.ctrlKey || e.metaKey) return;
+  const q = currentQ();
+  const answered = state.answers[q.id]!==undefined;
+  const map = {"1":0,"2":1,"3":2,"a":0,"b":1,"c":2};
+  const k = String(e.key).toLowerCase();
+  if(!answered && Object.prototype.hasOwnProperty.call(map,k)){
+    e.preventDefault(); choose((state.perm[q.id]||[0,1,2])[map[k]]);
+  } else if(answered && (e.key==="ArrowRight" || (e.key==="Enter" && !(e.target.closest && e.target.closest("button,a"))))){
+    e.preventDefault(); next();
+  }
+});
+
+/* ---------- Start ---------- */
+sign = loadSign();
+state = load() || fresh();
+if(state.send==="sending") state.send="none";   /* přerušené odesílání zopakujeme */
+render();
+if((state.screen==="end" && state.send!=="ok") || loadOut().length) sendResult();
+})();
+</script>
+</body>
+</html>
